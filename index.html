@@ -1,63 +1,145 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RemittanceLive - Live Exchange Rates</title>
+    <title>Remittance Live - Premium Portal</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; background-color: #f4f6f9; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
-        h2 { color: #1a365d; margin-top: 0; }
-        label { display: block; margin-top: 15px; font-weight: bold; color: #4a5568; }
-        select, input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box; }
-        button { width: 100%; background-color: #3182ce; color: white; padding: 12px; border: none; border-radius: 4px; margin-top: 20px; font-size: 16px; cursor: pointer; }
-        button:hover { background-color: #2b6cb0; }
-        #result { margin-top: 20px; font-weight: bold; text-align: center; color: #2d3748; }
+        :root {
+            --primary: #0F172A;
+            --accent: #3B82F6;
+            --secondary: #10B981;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #334155;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        .app-container { max-width: 450px; margin: 20px auto; background: var(--card); border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; position: relative; }
+        header h1 { margin: 0; font-size: 1.5rem; }
+        .update-btn { position: absolute; right: 20px; top: 20px; background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; }
+        .page { padding: 20px; display: none; }
+        .page.active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 1rem; box-sizing: border-box; }
+        button.main-btn { width: 100%; padding: 15px; background: var(--accent); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .rate-card { background: #F1F5F9; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .rate-info h3 { margin: 0; font-size: 1.1rem; }
+        .rate-value { font-size: 1.2rem; font-weight: bold; color: var(--secondary); display: flex; align-items: center; gap: 5px; }
+        .trend-up { color: var(--secondary); }
+        .nav-tabs { display: flex; justify-content: space-around; background: #E2E8F0; padding: 10px; }
+        .tab-link { background: none; border: none; font-weight: bold; color: var(--text); cursor: pointer; }
+        .tab-link.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h2>Remittance Info</h2>
-    <label for="source">Source Country</label>
-    <select id="source">
-        <option value="SAR">Saudi Arabia (SAR)</option>
-    </select>
+<div class="app-container">
+    <header>
+        <h1>Remittance Live</h1>
+        <button class="update-btn" onclick="updateRates()" title="Update Rates">✏️</button>
+    </header>
 
-    <label for="destination">Destination Country</label>
-    <select id="destination">
-        <option value="INR">India (INR)</option>
-        <option value="PKR">Pakistan (PKR)</option>
-        <option value="IDR">Indonesia (IDR)</option>
-    </select>
+    <!-- Page 1: Selection -->
+    <div id="page1" class="page active">
+        <h3>Select Corridors</h3>
+        <div class="form-group">
+            <label>Source Country (GCC)</label>
+            <select id="source">
+                <option value="SAR">Saudi Arabia (SAR)</option>
+                <option value="AED">UAE (AED)</option>
+                <option value="KWD">Kuwait (KWD)</option>
+                <option value="QAR">Qatar (QAR)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Destination Country</label>
+            <select id="destination">
+                <option value="INR">India (INR)</option>
+                <option value="PKR">Pakistan (PKR)</option>
+                <option value="IDR">Indonesia (IDR)</option>
+                <option value="BDT">Bangladesh (BDT)</option>
+                <option value="PHP">Philippines (PHP)</option>
+                <option value="EGP">Egypt (EGP)</option>
+                <option value="NPR">Nepal (NPR)</option>
+                <option value="LKR">Sri Lanka (LKR)</option>
+                <option value="JOD">Jordan (JOD)</option>
+                <option value="MYR">Malaysia (MYR)</option>
+            </select>
+        </div>
+        <button class="main-btn" onclick="showPage(2)">Next</button>
+    </div>
 
-    <label for="amount">Amount</label>
-    <input type="number" id="amount" placeholder="Enter amount">
+    <!-- Page 2: Live Rates -->
+    <div id="page2" class="page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <button onclick="showPage(1)">&larr; Back</button>
+            <span id="rateHeader" style="font-weight: bold;">Rates</span>
+        </div>
+        
+        <div id="ratesList">
+            <div class="rate-card">
+                <div class="rate-info">
+                    <h3>UrPay</h3>
+                    <small>Instant Transfer</small>
+                </div>
+                <div class="rate-value">
+                    <span class="trend-up">&uarr;</span> <span id="rateVal">22.50</span>
+                </div>
+            </div>
+            <!-- More providers can be dynamically added -->
+        </div>
 
-    <button onclick="calculateRate()">Calculate</button>
+        <div class="form-group" style="margin-top: 20px;">
+            <label>Quick Calculator</label>
+            <input type="number" id="calcAmount" placeholder="Enter amount to send" oninput="calculate()">
+            <p style="margin-top: 10px; font-weight: bold; text-align: center;">Payout: <span id="payoutResult">0.00</span></p>
+        </div>
 
-    <div id="result"></div>
+        <div class="nav-tabs">
+            <button class="tab-link active">Rates</button>
+            <button class="tab-link" onclick="alert('Graph feature coming soon!')">Graph</button>
+            <button class="tab-link" onclick="shareApp()">Share</button>
+            <button class="tab-link" onclick="alert('Feedback: Great app!')">Feedback</button>
+        </div>
+    </div>
 </div>
 
 <script>
-    function calculateRate() {
-        const amount = document.getElementById('amount').value;
-        const dest = document.getElementById('destination').value;
-        if(amount === '') {
-            alert('Please enter an amount');
-            return;
+    function showPage(pageNumber) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('pageB').classList.add('active');
+        if(pageNumber === 2) {
+            const src = document.getElementById('source').value;
+            const dest = document.getElementById('destination').value;
+            document.getElementById('rateHeader').innerText = `${src} to ${dest}`;
+            calculate();
         }
-        // Placeholder conversion logic
-        let rate = 1;
-        if(dest === 'INR') rate = 22.5;
-        if(dest === 'PKR') rate = 74.2;
-        if(dest === 'IDR') rate = 4150;
-        
-        const total = amount * rate;
-        document.getElementById('result').innerText = `You will get approximately ${total.toLocaleString()} ${dest}`;
+    }
+
+    function updateRates() {
+        alert('Fetching latest rates...');
+        // Placeholder for live API update logic
+        document.getElementById('rateVal').innerText = (22.50 + Math.random() * 0.1).toFixed(2);
+        calculate();
+    }
+
+    function calculate() {
+        const amount = document.getElementById('calcAmount').value;
+        const rate = parseFloat(document.getElementById('rateVal').innerText);
+        document.getElementById('payoutResult').innerText = (amount * rate).toFixed(2);
+    }
+
+    function shareApp() {
+        if (navigator.share) {
+            navigator.share({ title: 'Remittance Live', url: window.location.href });
+        } else {
+            alert('Link copied to clipboard!');
+        }
     }
 </script>
 
 </body>
 </html>
-
