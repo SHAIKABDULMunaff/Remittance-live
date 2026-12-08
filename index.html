@@ -1,145 +1,883 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Remittance Live - Premium Portal</title>
-    <style>
-        :root {
-            --primary: #0F172A;
-            --accent: #3B82F6;
-            --secondary: #10B981;
-            --bg: #F8FAFC;
-            --card: #FFFFFF;
-            --text: #334155;
-        }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 0; }
-        .app-container { max-width: 450px; margin: 20px auto; background: var(--card); border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; }
-        header { background: var(--primary); color: white; padding: 20px; text-align: center; position: relative; }
-        header h1 { margin: 0; font-size: 1.5rem; }
-        .update-btn { position: absolute; right: 20px; top: 20px; background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; }
-        .page { padding: 20px; display: none; }
-        .page.active { display: block; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
-        select, input { width: 100%; padding: 12px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 1rem; box-sizing: border-box; }
-        button.main-btn { width: 100%; padding: 15px; background: var(--accent); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .rate-card { background: #F1F5F9; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .rate-info h3 { margin: 0; font-size: 1.1rem; }
-        .rate-value { font-size: 1.2rem; font-weight: bold; color: var(--secondary); display: flex; align-items: center; gap: 5px; }
-        .trend-up { color: var(--secondary); }
-        .nav-tabs { display: flex; justify-content: space-around; background: #E2E8F0; padding: 10px; }
-        .tab-link { background: none; border: none; font-weight: bold; color: var(--text); cursor: pointer; }
-        .tab-link.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Remittance Live - Rates & Calculator</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://cloudflare.com"></script>
+  <link href="https://cloudflare.com" rel="stylesheet" />
+  <style>
+    @import url('https://googleapis.com');
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #18224a 0%, #0b1026 60%, #070a18 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-input {
+      background: rgba(15, 23, 52, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+    /* Flag pins overlay on 3D Globe */
+    .globe-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+    .globe-pin:hover {
+      transform: translate(-50%, -50%) scale(1.25);
+      z-index: 30 !important;
+    }
+  </style>
 </head>
-<body>
+<body class="pb-24">
 
-<div class="app-container">
-    <header>
-        <h1>Remittance Live</h1>
-        <button class="update-btn" onclick="updateRates()" title="Update Rates">✏️</button>
-    </header>
+  <!-- TOP APP BAR -->
+  <header class="sticky top-0 z-40 glass-card border-x-0 border-t-0 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/30">
+          <i class="fa-solid fa-globe text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Remittance Live</h1>
+          <p class="text-[11px] text-cyan-300 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live Interbank: <span id="liveMarketRate" class="font-semibold text-white">Loading...</span>
+          </p>
+        </div>
+      </div>
 
-    <!-- Page 1: Selection -->
-    <div id="page1" class="page active">
-        <h3>Select Corridors</h3>
-        <div class="form-group">
-            <label>Source Country (GCC)</label>
-            <select id="source">
-                <option value="SAR">Saudi Arabia (SAR)</option>
-                <option value="AED">UAE (AED)</option>
-                <option value="KWD">Kuwait (KWD)</option>
-                <option value="QAR">Qatar (QAR)</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Destination Country</label>
-            <select id="destination">
-                <option value="INR">India (INR)</option>
-                <option value="PKR">Pakistan (PKR)</option>
-                <option value="IDR">Indonesia (IDR)</option>
-                <option value="BDT">Bangladesh (BDT)</option>
-                <option value="PHP">Philippines (PHP)</option>
-                <option value="EGP">Egypt (EGP)</option>
-                <option value="NPR">Nepal (NPR)</option>
-                <option value="LKR">Sri Lanka (LKR)</option>
-                <option value="JOD">Jordan (JOD)</option>
-                <option value="MYR">Malaysia (MYR)</option>
-            </select>
-        </div>
-        <button class="main-btn" onclick="showPage(2)">Next</button>
+      <!-- Quick Action Pills -->
+      <div class="flex items-center gap-2">
+        <button onclick="openCalcModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-600/30">
+          <i class="fa-solid fa-calculator"></i>
+          <span>Calculate</span>
+        </button>
+        <button onclick="openEditModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-600/30">
+          <i class="fa-solid fa-pen"></i>
+          <span class="hidden sm:inline">Update Rate</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- Page 2: Live Rates -->
-    <div id="page2" class="page">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-            <button onclick="showPage(1)">&larr; Back</button>
-            <span id="rateHeader" style="font-weight: bold;">Rates</span>
-        </div>
-        
-        <div id="ratesList">
-            <div class="rate-card">
-                <div class="rate-info">
-                    <h3>UrPay</h3>
-                    <small>Instant Transfer</small>
-                </div>
-                <div class="rate-value">
-                    <span class="trend-up">&uarr;</span> <span id="rateVal">22.50</span>
-                </div>
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- SOURCE VS DESTINATION SELECTOR + INTERACTIVE 3D GLOBE -->
+    <section class="glass-card rounded-3xl p-4 relative overflow-hidden">
+      <!-- Country Selector Bar -->
+      <div class="grid grid-cols-11 items-center gap-2 relative z-20">
+        <!-- Source Button -->
+        <button onclick="openCountryPicker('source')" class="col-span-5 glass-input hover:border-cyan-400/50 transition rounded-2xl p-2.5 text-left flex items-center justify-between">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <span id="sourceFlag" class="text-2xl shrink-0">🇸🇦</span>
+            <div class="truncate">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Source</div>
+              <div id="sourceName" class="font-bold text-sm truncate">Saudi Arabia</div>
             </div>
-            <!-- More providers can be dynamically added -->
+          </div>
+          <i class="fa-solid fa-chevron-down text-xs text-slate-400 ml-1"></i>
+        </button>
+
+        <!-- Swap Button -->
+        <div class="col-span-1 flex justify-center">
+          <button onclick="swapCountries()" title="Swap Countries" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-cyan-300 text-xs transition active:rotate-180">
+            <i class="fa-solid fa-right-left"></i>
+          </button>
         </div>
 
-        <div class="form-group" style="margin-top: 20px;">
-            <label>Quick Calculator</label>
-            <input type="number" id="calcAmount" placeholder="Enter amount to send" oninput="calculate()">
-            <p style="margin-top: 10px; font-weight: bold; text-align: center;">Payout: <span id="payoutResult">0.00</span></p>
+        <!-- Destination Button -->
+        <button onclick="openCountryPicker('dest')" class="col-span-5 glass-input hover:border-cyan-400/50 transition rounded-2xl p-2.5 text-left flex items-center justify-between">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <span id="destFlag" class="text-2xl shrink-0">🇮🇳</span>
+            <div class="truncate">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Destination</div>
+              <div id="destName" class="font-bold text-sm truncate">India</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-down text-xs text-slate-400 ml-1"></i>
+        </button>
+      </div>
+
+      <!-- 3D Spinning Globe Container -->
+      <div class="relative w-full h-64 sm:h-72 my-2 flex items-center justify-center select-none" id="globeWrapper">
+        <canvas id="globeCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+        <div id="globePinsOverlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+        <!-- Floating Pair Badge -->
+        <div class="absolute bottom-2 left-2 glass-input px-3 py-1.5 rounded-xl text-[11px] pointer-events-none">
+          <span class="text-slate-400">Pair:</span>
+          <span id="pairCode" class="font-bold text-cyan-300 ml-1">SAR → INR</span>
         </div>
 
-        <div class="nav-tabs">
-            <button class="tab-link active">Rates</button>
-            <button class="tab-link" onclick="alert('Graph feature coming soon!')">Graph</button>
-            <button class="tab-link" onclick="shareApp()">Share</button>
-            <button class="tab-link" onclick="alert('Feedback: Great app!')">Feedback</button>
+        <div class="absolute bottom-2 right-2 glass-input px-2.5 py-1 rounded-xl text-[10px] text-slate-300 pointer-events-none">
+          <i class="fa-solid fa-hand-pointer mr-1 text-cyan-400"></i> Swipe globe or tap flag
         </div>
+      </div>
+
+      <!-- Quick Destination Pills (Gulf + Asian Countries) -->
+      <div class="flex gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar" id="quickDestChips"></div>
+    </section>
+
+    <!-- TOP FEATURED BANKS + FEE SUMMARY CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="topHighlightGrid">
+      <!-- Populated dynamically with #1 Best Rate Card & Quick Calculator Widget -->
+    </section>
+
+    <!-- FULL REMITTANCE CENTERS TABLE (Color-Coded Like Reference) -->
+    <section class="glass-card rounded-3xl overflow-hidden">
+      <div class="p-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-base" id="tableHeading">Rates from Saudi Arabia to India</h2>
+          <p class="text-[11px] text-slate-400">Community-updated rates • Tap <i class="fa-solid fa-pen text-cyan-400"></i> on any bank to update</p>
+        </div>
+        <button onclick="resetDemoRates()" class="text-[11px] text-slate-400 hover:text-white underline">
+          Refresh Rates
+        </button>
+      </div>
+
+      <!-- Table Header -->
+      <div class="grid grid-cols-12 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-slate-300 border-b border-white/10">
+        <div class="col-span-5">Remit. Center</div>
+        <div class="col-span-3 text-center">Upd At</div>
+        <div class="col-span-4 text-right">Rate ↓</div>
+      </div>
+
+      <!-- Rows Container -->
+      <div id="ratesListContainer" class="divide-y divide-black/20">
+        <!-- Color-coded rows injected via JS -->
+      </div>
+    </section>
+
+    <!-- QUICK ACTION GRID (Matches Screenshot 10) -->
+    <section class="glass-card rounded-3xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-sm text-slate-200">Quick Actions</h3>
+        <span class="text-xs text-amber-400">
+          <i class="fa-solid fa-star"></i>
+          <i class="fa-solid fa-star"></i>
+          <i class="fa-solid fa-star"></i>
+          <i class="fa-solid fa-star-half-stroke"></i>
+          <i class="fa-regular fa-star"></i>
+          <span class="text-slate-400 ml-1" id="submissionCountLabel">Community Verified</span>
+        </span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button onclick="document.getElementById('ratesListContainer').scrollIntoView({behavior:'smooth'})" class="glass-input hover:bg-white/10 p-3 rounded-2xl flex flex-col items-center gap-1.5 transition">
+          <div class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center"><i class="fa-solid fa-chart-simple"></i></div>
+          <span class="text-xs font-semibold">View Rates</span>
+        </button>
+        <button onclick="openEditModal()" class="glass-input hover:bg-white/10 p-3 rounded-2xl flex flex-col items-center gap-1.5 transition">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-pen"></i></div>
+          <span class="text-xs font-semibold">Update Rate</span>
+        </button>
+        <button onclick="openCalcModal()" class="glass-input hover:bg-white/10 p-3 rounded-2xl flex flex-col items-center gap-1.5 transition">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center"><i class="fa-solid fa-calculator"></i></div>
+          <span class="text-xs font-semibold">Calculate</span>
+        </button>
+        <button onclick="shareApp()" class="glass-input hover:bg-white/10 p-3 rounded-2xl flex flex-col items-center gap-1.5 transition">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center"><i class="fa-solid fa-share-nodes"></i></div>
+          <span class="text-xs font-semibold">Share</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: COUNTRY PICKER ==================== -->
+  <div id="countryModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-white/15 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base" id="countryModalTitle">Select Country</h3>
+        <button onclick="closeModal('countryModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="relative mb-3">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+        <input type="text" id="countrySearchInput" oninput="renderCountryList()" placeholder="Search Gulf or Asian country..." class="w-full glass-input rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-cyan-400" />
+      </div>
+      <div id="countryListItems" class="overflow-y-auto space-y-1.5 pr-1 flex-1"></div>
     </div>
-</div>
+  </div>
+
+  <!-- ==================== MODAL 2: CALCULATOR ==================== -->
+  <div id="calcModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-calculator text-cyan-400"></i> Remittance Calculator
+        </h3>
+        <button onclick="closeModal('calcModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Amount Input + Currency Toggle -->
+      <div class="glass-input rounded-2xl p-3 mb-4 flex items-center justify-between gap-2">
+        <div class="flex-1">
+          <label class="text-[11px] text-slate-400 block">Enter Amount</label>
+          <input type="number" id="calcAmountInput" value="1000" oninput="renderCalculatorRows()" class="w-full bg-transparent text-2xl font-extrabold text-white focus:outline-none" placeholder="0.00" />
+        </div>
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-white/10">
+          <button id="btnCalcSource" onclick="setCalcMode('source')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">SAR</button>
+          <button id="btnCalcDest" onclick="setCalcMode('dest')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 transition">INR</button>
+        </div>
+      </div>
+
+      <div class="flex justify-between text-xs font-semibold text-slate-400 px-2 pb-2">
+        <span>Remit. Center</span>
+        <span id="calcResultHeader">Amount (INR)</span>
+      </div>
+      <div id="calcRowsContainer" class="overflow-y-auto space-y-1.5 flex-1 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: EDIT / UPDATE RATE ==================== -->
+  <div id="editModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-white/15 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-emerald-400"></i> Update Today's Rate
+        </h3>
+        <button onclick="closeModal('editModal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="saveUpdatedRate(event)" class="space-y-4">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Select Remittance Center</label>
+          <select id="editBankSelect" onchange="prefillEditRate()" class="w-full glass-input rounded-xl px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-emerald-400"></select>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1" id="editConversionLabel">Enter conversion for 1 SAR → INR</label>
+          <input type="number" step="0.0001" required id="editRateInput" placeholder="e.g. 24.677" class="w-full glass-input rounded-xl px-3.5 py-3 text-lg font-bold text-emerald-300 focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Transfer Fee (Optional)</label>
+          <input type="text" id="editFeeInput" placeholder="e.g. 0.00 or 15 SAR" class="w-full glass-input rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 font-bold text-sm text-slate-950 shadow-lg shadow-emerald-500/25 transition">
+          Submit Live Rate
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-cyan-400/40 text-white px-4 py-2.5 rounded-full text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
+    Rate updated!
+  </div>
 
 <script>
-    function showPage(pageNumber) {
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.getElementById('pageB').classList.add('active');
-        if(pageNumber === 2) {
-            const src = document.getElementById('source').value;
-            const dest = document.getElementById('destination').value;
-            document.getElementById('rateHeader').innerText = `${src} to ${dest}`;
-            calculate();
-        }
-    }
+  // ==================== 1. COUNTRIES DATA (GULF & ASIAN) ====================
+  const COUNTRIES = [
+    // Gulf & Sending Hubs
+    { code: 'SAR', name: 'Saudi Arabia', flag: '🇸🇦', region: 'gulf', lat: 24.7, lon: 46.7, fallbackToUSD: 0.2666 },
+    { code: 'AED', name: 'United Arab Emirates', flag: '🇦🇪', region: 'gulf', lat: 24.4, lon: 54.4, fallbackToUSD: 0.2723 },
+    { code: 'QAR', name: 'Qatar', flag: '🇶🇦', region: 'gulf', lat: 25.3, lon: 51.5, fallbackToUSD: 0.2747 },
+    { code: 'KWD', name: 'Kuwait', flag: '🇰🇼', region: 'gulf', lat: 29.3, lon: 47.9, fallbackToUSD: 3.2500 },
+    { code: 'BHD', name: 'Bahrain', flag: '🇧🇭', region: 'gulf', lat: 26.0, lon: 50.5, fallbackToUSD: 2.6525 },
+    { code: 'OMR', name: 'Oman', flag: '🇴🇲', region: 'gulf', lat: 21.5, lon: 55.9, fallbackToUSD: 2.5974 },
+    { code: 'SGD', name: 'Singapore', flag: '🇸🇬', region: 'asia', lat: 1.35, lon: 103.8, fallbackToUSD: 0.7450 },
+    // Major Asian & MENA Destinations
+    { code: 'INR', name: 'India', flag: '🇮🇳', region: 'asia', lat: 20.6, lon: 78.9, fallbackToUSD: 0.0119 },
+    { code: 'PKR', name: 'Pakistan', flag: '🇵🇰', region: 'asia', lat: 30.4, lon: 69.3, fallbackToUSD: 0.0036 },
+    { code: 'BDT', name: 'Bangladesh', flag: '🇧🇩', region: 'asia', lat: 23.7, lon: 90.4, fallbackToUSD: 0.0084 },
+    { code: 'PHP', name: 'Philippines', flag: '🇵🇭', region: 'asia', lat: 12.8, lon: 121.7, fallbackToUSD: 0.0172 },
+    { code: 'IDR', name: 'Indonesia', flag: '🇮🇩', region: 'asia', lat: -0.8, lon: 113.9, fallbackToUSD: 0.000063 },
+    { code: 'NPR', name: 'Nepal', flag: '🇳🇵', region: 'asia', lat: 28.4, lon: 84.1, fallbackToUSD: 0.0074 },
+    { code: 'LKR', name: 'Sri Lanka', flag: '🇱🇰', region: 'asia', lat: 7.8, lon: 80.7, fallbackToUSD: 0.0034 },
+    { code: 'EGP', name: 'Egypt', flag: '🇪🇬', region: 'mena', lat: 26.8, lon: 30.8, fallbackToUSD: 0.0205 },
+    { code: 'YER', name: 'Yemen', flag: '🇾🇪', region: 'mena', lat: 15.5, lon: 48.5, fallbackToUSD: 0.0040 },
+    { code: 'MAD', name: 'Morocco', flag: '🇲🇦', region: 'mena', lat: 31.8, lon: -7.1, fallbackToUSD: 0.1005 }
+  ];
 
-    function updateRates() {
-        alert('Fetching latest rates...');
-        // Placeholder for live API update logic
-        document.getElementById('rateVal').innerText = (22.50 + Math.random() * 0.1).toFixed(2);
-        calculate();
-    }
+  // ==================== 2. REMITTANCE CENTERS BY SOURCE REGION ====================
+  const BANKS_BY_SOURCE = {
+    SAR: [
+      { name: 'Vision Bank', spread: 0.9948, fee: '0.00 SAR', limit: '12000 - 25000', updatedAt: '2 hrs' },
+      { name: 'Enjaz', spread: 0.9927, fee: '0.05 SAR', limit: '12000 - 25000', updatedAt: '3 hrs' },
+      { name: 'NEO - SNB', spread: 0.9927, fee: '0.00 SAR', limit: '17000 - 25000', updatedAt: '5 hrs' },
+      { name: 'D360', spread: 0.9921, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '6 hrs' },
+      { name: 'Bin Yalla', spread: 0.9921, fee: '5.00 SAR', limit: '5000 - 20000', updatedAt: '8 hrs' },
+      { name: 'Tiqmo', spread: 0.9920, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '6 hrs' },
+      { name: 'meem', spread: 0.9919, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '14 hrs' },
+      { name: 'Western Union', spread: 0.9917, fee: '10.00 SAR', limit: '5000 - 30000', updatedAt: '1 day' },
+      { name: 'Alinma Pay', spread: 0.9916, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '1 day' },
+      { name: 'urpay', spread: 0.9916, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '1 day' },
+      { name: 'Alinma Bank', spread: 0.9915, fee: '15.00 SAR', limit: '10000 - 50000', updatedAt: '1 day' },
+      { name: 'Mobily Pay', spread: 0.9908, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '2 days' },
+      { name: 'SAIB Flexx', spread: 0.9896, fee: '10.00 SAR', limit: '10000 - 30000', updatedAt: '1 day' },
+      { name: 'STC Pay', spread: 0.9896, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '2 days' },
+      { name: 'FRiENDi PAY', spread: 0.9892, fee: '0.00 SAR', limit: '5000 - 20000', updatedAt: '2 days' },
+      { name: 'Barq', spread: 0.9888, fee: '0.00 SAR', limit: '10000 - 25000', updatedAt: '10 hrs' },
+      { name: 'Riyadh Bank', spread: 0.9888, fee: '15.00 SAR', limit: '10000 - 50000', updatedAt: '3 days' },
+      { name: 'Emirates NBD KSA', spread: 0.9887, fee: '15.00 SAR', limit: '10000 - 50000', updatedAt: '1 day' },
+      { name: 'SABB', spread: 0.9860, fee: '15.00 SAR', limit: '10000 - 50000', updatedAt: '2 days' },
+      { name: 'SNB Quick Pay', spread: 0.9850, fee: '10.00 SAR', limit: '10000 - 30000', updatedAt: '1 day' },
+      { name: 'Fawri', spread: 0.9843, fee: '10.00 SAR', limit: '10000 - 30000', updatedAt: '2 days' },
+      { name: 'ANB Telemoney', spread: 0.9838, fee: '10.00 SAR', limit: '10000 - 30000', updatedAt: '3 days' },
+      { name: 'Tahweel Al Rajhi', spread: 0.9743, fee: '10.00 SAR', limit: '10000 - 30000', updatedAt: '11 hrs' }
+    ],
+    DEFAULT: [
+      { name: 'Botim / PayBy', spread: 0.9950, fee: '0.00', limit: '5000 - 25000', updatedAt: '1 hr' },
+      { name: 'Al Ansari Exchange', spread: 0.9932, fee: '5.00', limit: '5000 - 50000', updatedAt: '3 hrs' },
+      { name: 'Lulu Exchange', spread: 0.9924, fee: '5.00', limit: '5000 - 50000', updatedAt: '4 hrs' },
+      { name: 'e& money', spread: 0.9918, fee: '0.00', limit: '5000 - 20000', updatedAt: '5 hrs' },
+      { name: 'Al Fardan Exchange', spread: 0.9910, fee: '5.00', limit: '5000 - 50000', updatedAt: '8 hrs' },
+      { name: 'Western Union', spread: 0.9895, fee: '10.00', limit: '5000 - 30000', updatedAt: '1 day' },
+      { name: 'UAE Exchange / Unimoni', spread: 0.9880, fee: '5.00', limit: '5000 - 40000', updatedAt: '1 day' },
+      { name: 'MoneyGram', spread: 0.9865, fee: '10.00', limit: '5000 - 25000', updatedAt: '2 days' },
+      { name: 'Local Bank Wire', spread: 0.9810, fee: '15.00', limit: '10000 - 100000', updatedAt: '3 days' }
+    ]
+  };
 
-    function calculate() {
-        const amount = document.getElementById('calcAmount').value;
-        const rate = parseFloat(document.getElementById('rateVal').innerText);
-        document.getElementById('payoutResult').innerText = (amount * rate).toFixed(2);
-    }
+  // ==================== 3. APP STATE ====================
+  let sourceCountry = COUNTRIES.find(c => c.code === 'SAR');
+  let destCountry = COUNTRIES.find(c => c.code === 'INR');
+  let liveRatesCache = {}; // Base USD rates from free API
+  let userOverrides = JSON.parse(localStorage.getItem('remit_user_overrides') || '{}');
+  let pickerTarget = 'source';
+  let calcMode = 'source'; // 'source' or 'dest'
 
-    function shareApp() {
-        if (navigator.share) {
-            navigator.share({ title: 'Remittance Live', url: window.location.href });
-        } else {
-            alert('Link copied to clipboard!');
-        }
+  // ==================== 4. FETCH LIVE MARKET RATES (FREE API) ====================
+  async function fetchLiveMarketRates() {
+    try {
+      const res = await fetch('https://er-api.com');
+      const data = await res.json();
+      if (data && data.rates) {
+        liveRatesCache = data.rates;
+      }
+    } catch (e) {
+      console.warn('Using offline fallback rates');
     }
+    renderAll();
+  }
+
+  function getInterbankRate(src, dst) {
+    if (src.code === dst.code) return 1.0;
+    if (liveRatesCache[src.code] && liveRatesCache[dst.code]) {
+      return liveRatesCache[dst.code] / liveRatesCache[src.code];
+    }
+    // Fallback calculation
+    return src.fallbackToUSD / dst.fallbackToUSD;
+  }
+
+  function getPairBanks() {
+    const interbank = getInterbankRate(sourceCountry, destCountry);
+    const baseList = BANKS_BY_SOURCE[sourceCountry.code] || BANKS_BY_SOURCE.DEFAULT;
+    const pairKey = `${sourceCountry.code}_${destCountry.code}`;
+    const savedPair = userOverrides[pairKey] || {};
+
+    const decimals = interbank < 1 ? 4 : (interbank > 500 ? 2 : 3);
+
+    const computed = baseList.map(bank => {
+      const override = savedPair[bank.name];
+      const rateVal = override ? parseFloat(override.rate) : parseFloat((interbank * bank.spread).toFixed(decimals));
+      return {
+        ...bank,
+        rate: rateVal,
+        fee: override && override.fee ? override.fee : bank.fee,
+        updatedAt: override ? 'Just now' : bank.updatedAt,
+        isUserUpdated: !!override
+      };
+    });
+
+    // Sort highest rate first (best for sender)
+    return computed.sort((a, b) => b.rate - a.rate);
+  }
+
+  // ==================== 5. RENDER UI ====================
+  function renderAll() {
+    const interbank = getInterbankRate(sourceCountry, destCountry);
+    const decimals = interbank < 1 ? 5 : 4;
+
+    document.getElementById('sourceFlag').textContent = sourceCountry.flag;
+    document.getElementById('sourceName').textContent = sourceCountry.name;
+    document.getElementById('destFlag').textContent = destCountry.flag;
+    document.getElementById('destName').textContent = destCountry.name;
+    document.getElementById('pairCode').textContent = `${sourceCountry.code} → ${destCountry.code}`;
+    document.getElementById('liveMarketRate').textContent = interbank.toFixed(decimals);
+    document.getElementById('tableHeading').textContent = `Rates from ${sourceCountry.name} to ${destCountry.name}`;
+
+    renderQuickChips();
+    renderHighlights();
+    renderRatesTable();
+  }
+
+  function renderQuickChips() {
+    const container = document.getElementById('quickDestChips');
+    const featured = COUNTRIES.filter(c => c.code !== sourceCountry.code);
+    container.innerHTML = featured.map(c => {
+      const active = c.code === destCountry.code;
+      return `
+        <button onclick="selectDestination('${c.code}')"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition ${
+            active ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/30' : 'glass-input text-slate-300 hover:bg-white/10'
+          }">
+          <span>${c.flag}</span>
+          <span>${c.name}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderHighlights() {
+    const banks = getPairBanks();
+    const best = banks[0];
+    const grid = document.getElementById('topHighlightGrid');
+
+    grid.innerHTML = `
+      <!-- Best Bank Card (Matches Screenshot 1 Top-Left) -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col justify-between border-emerald-400/30">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">Top Rate</span>
+            <span class="font-bold text-sm text-white">${best.name}</span>
+          </div>
+          <button onclick="openEditModal('${best.name}')" class="text-xs text-cyan-400 hover:underline">
+            <i class="fa-solid fa-pen"></i> Edit
+          </button>
+        </div>
+        <div class="my-2 flex items-end justify-between">
+          <div class="text-3xl font-extrabold text-emerald-400 tracking-tight">${best.rate}</div>
+          <!-- Mini SVG Sparkline -->
+          <svg class="w-24 h-8" viewBox="0 0 100 30">
+            <path d="M2 22 Q 20 8, 35 18 T 68 12 T 98 6" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-white/10">
+          <span>Fees: <strong class="text-slate-200">${best.fee}</strong></span>
+          <span>Limit: <strong class="text-slate-200">${best.limit}</strong></span>
+        </div>
+      </div>
+
+      <!-- Inline Mini Instant Converter -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-cyan-300"><i class="fa-solid fa-bolt mr-1"></i> Instant Quick Convert</span>
+          <span class="text-[11px] text-slate-400">Using ${best.name}</span>
+        </div>
+        <div class="flex items-center gap-2 my-1">
+          <div class="flex-1 glass-input rounded-xl px-3 py-2">
+            <span class="text-[10px] text-slate-400 block">${sourceCountry.code}</span>
+            <input type="number" id="inlineAmount" value="1000" oninput="updateInlineCalc()" class="w-full bg-transparent font-bold text-base text-white focus:outline-none" />
+          </div>
+          <i class="fa-solid fa-arrow-right text-slate-500 text-xs"></i>
+          <div class="flex-1 glass-input rounded-xl px-3 py-2 border-cyan-500/30">
+            <span class="text-[10px] text-cyan-300 block">${destCountry.code}</span>
+            <div id="inlineResult" class="font-extrabold text-base text-cyan-300 truncate">${(1000 * best.rate).toLocaleString(undefined, {maximumFractionDigits: 2})}</div>
+          </div>
+        </div>
+        <button onclick="openCalcModal()" class="w-full mt-1 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+          Compare All ${banks.length} Banks →
+        </button>
+      </div>
+    `;
+  }
+
+  function updateInlineCalc() {
+    const banks = getPairBanks();
+    const val = parseFloat(document.getElementById('inlineAmount').value) || 0;
+    const out = val * banks[0].rate;
+    document.getElementById('inlineResult').textContent = out.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  }
+
+  function renderRatesTable() {
+    const banks = getPairBanks();
+    const container = document.getElementById('ratesListContainer');
+    const total = banks.length;
+
+    container.innerHTML = banks.map((bank, idx) => {
+      // Smooth color gradient from Emerald Green (top) -> Amber (middle) -> Coral Red (bottom)
+      const ratio = total > 1 ? idx / (total - 1) : 0;
+      const hue = Math.round(125 * (1 - ratio)); // 125 (green) down to 0 (red)
+      const rowBg = `hsla(${hue}, 58%, 42%, 0.88)`;
+
+      return `
+        <div style="background:${rowBg}" class="grid grid-cols-12 items-center px-4 py-3 text-white transition hover:brightness-110">
+          <div class="col-span-5 font-bold text-xs sm:text-sm truncate pr-2 flex items-center gap-1.5">
+            <span>${bank.name}</span>
+            ${bank.isUserUpdated ? '<span class="w-2 h-2 rounded-full bg-white animate-ping" title="User Updated"></span>' : ''}
+          </div>
+          <div class="col-span-3 text-center text-xs text-white/90 font-medium">
+            ${bank.updatedAt}
+          </div>
+          <div class="col-span-4 flex items-center justify-end gap-3">
+            <span class="font-extrabold text-sm sm:text-base tracking-tight">${bank.rate}</span>
+            <button onclick="openEditModal('${bank.name.replace(/'/g, "\\'")}')" title="Edit ${bank.name} rate"
+              class="w-7 h-7 rounded-lg bg-black/25 hover:bg-black/45 flex items-center justify-center text-white text-xs transition active:scale-90">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================== 6. COUNTRY PICKER & SWAP ====================
+  function openCountryPicker(target) {
+    pickerTarget = target;
+    document.getElementById('countryModalTitle').textContent =
+      target === 'source' ? 'Select Source Country' : 'Select Destination Country';
+    document.getElementById('countrySearchInput').value = '';
+    renderCountryList();
+    openModal('countryModal');
+  }
+
+  function renderCountryList() {
+    const q = document.getElementById('countrySearchInput').value.toLowerCase();
+    const list = COUNTRIES.filter(c =>
+      c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+    );
+    document.getElementById('countryListItems').innerHTML = list.map(c => `
+      <button onclick="pickCountry('${c.code}')" class="w-full flex items-center justify-between p-3 rounded-xl hover:bg-white/10 transition text-left">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">${c.flag}</span>
+          <div>
+            <div class="font-semibold text-sm text-white">${c.name}</div>
+            <div class="text-[11px] text-slate-400 uppercase">${c.region} • ${c.code}</div>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-xs text-slate-500"></i>
+      </button>
+    `).join('');
+  }
+
+  function pickCountry(code) {
+    const chosen = COUNTRIES.find(c => c.code === code);
+    if (!chosen) return;
+    if (pickerTarget === 'source') {
+      sourceCountry = chosen;
+    } else {
+      destCountry = chosen;
+    }
+    closeModal('countryModal');
+    renderAll();
+  }
+
+  function selectDestination(code) {
+    const chosen = COUNTRIES.find(c => c.code === code);
+    if (chosen) {
+      destCountry = chosen;
+      renderAll();
+    }
+  }
+
+  function swapCountries() {
+    const temp = sourceCountry;
+    sourceCountry = destCountry;
+    destCountry = temp;
+    renderAll();
+  }
+
+  // ==================== 7. CALCULATOR MODAL ====================
+  function openCalcModal() {
+    document.getElementById('btnCalcSource').textContent = sourceCountry.code;
+    document.getElementById('btnCalcDest').textContent = destCountry.code;
+    setCalcMode('source');
+    openModal('calcModal');
+  }
+
+  function setCalcMode(mode) {
+    calcMode = mode;
+    const btnS = document.getElementById('btnCalcSource');
+    const btnD = document.getElementById('btnCalcDest');
+    if (mode === 'source') {
+      btnS.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+      btnD.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+      document.getElementById('calcResultHeader').textContent = `Amount (${destCountry.code})`;
+    } else {
+      btnD.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+      btnS.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+      document.getElementById('calcResultHeader').textContent = `Required (${sourceCountry.code})`;
+    }
+    renderCalculatorRows();
+  }
+
+  function renderCalculatorRows() {
+    const amt = parseFloat(document.getElementById('calcAmountInput').value) || 0;
+    const banks = getPairBanks();
+    const total = banks.length;
+
+    document.getElementById('calcRowsContainer').innerHTML = banks.map((bank, idx) => {
+      const ratio = total > 1 ? idx / (total - 1) : 0;
+      const hue = Math.round(125 * (1 - ratio));
+      const rowBg = `hsla(${hue}, 58%, 40%, 0.9)`;
+      const converted = calcMode === 'source' ? (amt * bank.rate) : (amt / bank.rate);
+
+      return `
+        <div style="background:${rowBg}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-white">
+          <div class="text-xs sm:text-sm font-bold">
+            ${bank.name} <span class="text-white/80 font-normal">(@${bank.rate})</span>
+          </div>
+          <div class="font-extrabold text-sm">
+            ${converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================== 8. EDIT / UPDATE RATE MODAL ====================
+  function openEditModal(preselectedBankName) {
+    const banks = getPairBanks();
+    const select = document.getElementById('editBankSelect');
+    select.innerHTML = banks.map(b => `<option value="${b.name}" class="bg-slate-900">${b.name} (Current: ${b.rate})</option>`).join('');
+    if (preselectedBankName) {
+      select.value = preselectedBankName;
+    }
+    document.getElementById('editConversionLabel').textContent =
+      `Enter conversion for 1 ${sourceCountry.code} → ${destCountry.code}`;
+    prefillEditRate();
+    openModal('editModal');
+  }
+
+  function prefillEditRate() {
+    const bankName = document.getElementById('editBankSelect').value;
+    const bank = getPairBanks().find(b => b.name === bankName);
+    if (bank) {
+      document.getElementById('editRateInput').value = bank.rate;
+      document.getElementById('editFeeInput').value = bank.fee;
+    }
+  }
+
+  function saveUpdatedRate(e) {
+    e.preventDefault();
+    const bankName = document.getElementById('editBankSelect').value;
+    const newRate = parseFloat(document.getElementById('editRateInput').value);
+    const newFee = document.getElementById('editFeeInput').value.trim();
+
+    if (!newRate || newRate <= 0) return;
+
+    const pairKey = `${sourceCountry.code}_${destCountry.code}`;
+    if (!userOverrides[pairKey]) userOverrides[pairKey] = {};
+    userOverrides[pairKey][bankName] = { rate: newRate, fee: newFee };
+
+    localStorage.setItem('remit_user_overrides', JSON.stringify(userOverrides));
+    closeModal('editModal');
+    renderAll();
+    showToast(`Updated ${bankName} rate to ${newRate}!`);
+  }
+
+  function resetDemoRates() {
+    userOverrides = {};
+    localStorage.removeItem('remit_user_overrides');
+    fetchLiveMarketRates();
+    showToast('Synced latest market rates!');
+  }
+
+  function shareApp() {
+    const best = getPairBanks()[0];
+    const text = `Live ${sourceCountry.code} to ${destCountry.code} Remittance Rates! Best today: ${best.name} @ ${best.rate}`;
+    if (navigator.share) {
+      navigator.share({ title: 'Remittance Live', text, url: window.location.href });
+    } else {
+      navigator.clipboard.writeText(`${text} - ${window.location.href}`);
+      showToast('Rate summary copied to clipboard!');
+    }
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(() => { t.style.opacity = '0'; }, 2600);
+  }
+
+  // ==================== 9. INTERACTIVE 3D SPINNING GLOBE (THREE.JS) ====================
+  function initGlobe() {
+    const wrapper = document.getElementById('globeWrapper');
+    const canvas = document.getElementById('globeCanvas');
+    const overlay = document.getElementById('globePinsOverlay');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, wrapper.clientWidth / wrapper.clientHeight, 0.1, 1000);
+    camera.position.z = 3.1;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const globeGroup = new THREE.Group();
+    scene.add(globeGroup);
+
+    // Core Dark Blue Sphere
+    const sphereGeo = new THREE.SphereGeometry(1.05, 48, 48);
+    const sphereMat = new THREE.MeshPhongMaterial({
+      color: 0x0f2557,
+      emissive: 0x071330,
+      specular: 0x38bdf8,
+      shininess: 25,
+      transparent: true,
+      opacity: 0.92
+    });
+    globeGroup.add(new THREE.Mesh(sphereGeo, sphereMat));
+
+    // Glowing Latitude/Longitude Wireframe Grid
+    const wireGeo = new THREE.WireframeGeometry(new THREE.SphereGeometry(1.06, 24, 18));
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+    globeGroup.add(new THREE.LineSegments(wireGeo, wireMat));
+
+    // Outer Atmosphere Halo
+    const haloGeo = new THREE.SphereGeometry(1.14, 32, 32);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0x60a5fa,
+      transparent: true,
+      opacity: 0.08,
+      side: THREE.BackSide
+    });
+    scene.add(new THREE.Mesh(haloGeo, haloMat));
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0x38bdf8, 1.4);
+    pointLight.position.set(4, 3, 5);
+    scene.add(pointLight);
+
+    // Create 3D Anchor Points & HTML Flag Pins for Every Country
+    const pinObjects = COUNTRIES.map(country => {
+      const phi = (90 - country.lat) * (Math.PI / 180);
+      const theta = (country.lon + 180) * (Math.PI / 180);
+      const r = 1.08;
+
+      const x = -(r * Math.sin(phi) * Math.cos(theta));
+      const z = (r * Math.sin(phi) * Math.sin(theta));
+      const y = (r * Math.cos(phi));
+
+      const anchor = new THREE.Object3D();
+      anchor.position.set(x, y, z);
+      globeGroup.add(anchor);
+
+      // Glowing dot on globe surface
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.025, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x34d399 })
+      );
+      dot.position.set(x, y, z);
+      globeGroup.add(dot);
+
+      // Interactive Flag Pin
+      const el = document.createElement('button');
+      el.className = 'globe-pin flex flex-col items-center';
+      el.innerHTML = `
+        <span class="text-xl sm:text-2xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">${country.flag}</span>
+        <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-950/80 text-white border border-white/15">${country.code}</span>
+      `;
+      el.onclick = () => {
+        selectDestination(country.code);
+        showToast(`Selected ${country.name} (${country.code})`);
+      };
+      overlay.appendChild(el);
+
+      return { anchor, el, country };
+    });
+
+    // Touch & Mouse Swipe Inertia Controls
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+    let velX = 0.0045, velY = 0;
+
+    // Initial rotation centered near Middle East & Asia
+    globeGroup.rotation.y = -2.3;
+    globeGroup.rotation.x = 0.25;
+
+    const onDown = (x, y) => { isDragging = true; prevX = x; prevY = y; };
+    const onMove = (x, y) => {
+      if (!isDragging) return;
+      const dx = x - prevX;
+      const dy = y - prevY;
+      velX = dx * 0.005;
+      velY = dy * 0.005;
+      globeGroup.rotation.y += velX;
+      globeGroup.rotation.x = Math.max(-0.8, Math.min(0.8, globeGroup.rotation.x + velY));
+      prevX = x; prevY = y;
+    };
+    const onUp = () => { isDragging = false; };
+
+    canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onUp);
+
+    canvas.addEventListener('touchstart', e => onDown(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener('touchend', onUp);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+    });
+
+    // Animation Loop
+    const tempVec = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (!isDragging) {
+        globeGroup.rotation.y += velX;
+        globeGroup.rotation.x += velY;
+        // Smoothly decay swipe velocity back to gentle auto-spin
+        velX = velX * 0.96 + 0.0035 * 0.04;
+        velY *= 0.92;
+      }
+
+      // Project 3D pins to 2D screen overlay
+      const width = wrapper.clientWidth;
+      const height = wrapper.clientHeight;
+
+      pinObjects.forEach(({ anchor, el }) => {
+        anchor.getWorldPosition(tempVec);
+        const isFront = tempVec.z > 0.15; // Hide flags behind the globe
+
+        tempVec.project(camera);
+        const screenX = (tempVec.x * 0.5 + 0.5) * width;
+        const screenY = (-tempVec.y * 0.5 + 0.5) * height;
+
+        el.style.left = `${screenX}px`;
+        el.style.top = `${screenY}px`;
+        el.style.opacity = isFront ? '1' : '0';
+        el.style.pointerEvents = isFront ? 'auto' : 'none';
+        el.style.zIndex = isFront ? '20' : '1';
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  }
+
+  // Boot App
+  initGlobe();
+  fetchLiveMarketRates();
 </script>
-
 </body>
 </html>
